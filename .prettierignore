@@ -1,0 +1,7 @@
+node_modules
+.next
+out
+build
+public
+supabase/.branches
+supabase/.temp

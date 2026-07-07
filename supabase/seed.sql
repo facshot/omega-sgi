@@ -1,0 +1,6 @@
+-- Seed de datos de prueba. Se ejecuta automáticamente con `supabase db reset`
+-- (o `supabase start` en el primer arranque) después de aplicar las migraciones.
+--
+-- Vacío hasta la Fase 1: recién ahí existen las tablas (restaurants, tables,
+-- menu_categories, menu_items, profiles) donde insertar los dos restaurantes
+-- de prueba ("La Esquina" y "Demo Bar") con sus menús, mesas y usuarios.
