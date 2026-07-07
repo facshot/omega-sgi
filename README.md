@@ -21,6 +21,7 @@ Supabase Studio (UI local para ver tablas/datos) queda en `http://127.0.0.1:5432
 - `npx supabase stop` — apaga los contenedores locales.
 - `npx supabase db reset` — reaplica migraciones + `supabase/seed.sql` desde cero.
 - `npx supabase gen types typescript --local > src/types/database.types.ts` — regenerar tipos después de cada cambio de esquema.
+- `npx supabase test db --local supabase/tests/database` — corre los tests pgTAP de esquema/RLS/aislamiento.
 
 ## Estructura
 
@@ -38,8 +39,29 @@ src/lib/actions/             Server Actions
 src/types/database.types.ts  tipos generados desde el esquema de Supabase
 supabase/migrations/         migraciones SQL versionadas (fuente de verdad del esquema)
 supabase/seed.sql            datos de prueba (2 restaurantes)
+supabase/tests/database/     tests pgTAP de esquema, RLS y aislamiento entre tenants
 ```
+
+## Probar el aislamiento entre tenants a mano
+
+Con Supabase local corriendo (`npx supabase start` + `npx supabase db reset` para tener el seed fresco):
+
+1. Abrí Supabase Studio (`http://127.0.0.1:54323`) → Table Editor, y mirá que `restaurants`, `profiles`, `tables`, `menu_categories`, `menu_items` tienen datos de **La Esquina** y **Demo Bar**.
+2. Pedí un token de acceso del owner de La Esquina:
+   ```bash
+   curl -s -X POST "http://127.0.0.1:54321/auth/v1/token?grant_type=password" \
+     -H "apikey: <ANON_KEY de npx supabase status>" -H "Content-Type: application/json" \
+     -d '{"email":"owner@laesquina.test","password":"omegasgi123"}'
+   ```
+3. Con el `access_token` de la respuesta, pedí las mesas (`tables`) — debería devolver únicamente las 8 mesas de La Esquina, nunca las de Demo Bar:
+   ```bash
+   curl -s "http://127.0.0.1:54321/rest/v1/tables?select=id,restaurant_id" \
+     -H "apikey: <ANON_KEY>" -H "Authorization: Bearer <access_token>"
+   ```
+4. Repetí el mismo `GET /rest/v1/restaurants` pero sin `Authorization` (o con el anon key como bearer) — debe devolver `403`/`42501 permission denied`, nunca datos.
+5. Usuarios de prueba (password `omegasgi123` para todos): `admin@omegasgi.test` (super_admin), `owner@laesquina.test` / `cocina@laesquina.test`, `owner@demobar.test` / `cocina@demobar.test`.
+6. Para la batería completa (35 asserts: aislamiento cruzado, máquina de estados de pedidos, consistencia de `restaurant_id`, anti-escalado de rol en `profiles`): `npx supabase test db --local supabase/tests/database`.
 
 ## Estado del proyecto
 
-Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa.** Esperando OK para arrancar la **Fase 1 — Esquema + RLS + tests de aislamiento**.
+Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa.** Esperando OK para arrancar la **Fase 2 — Carta del cliente + flujo de pedido**.
