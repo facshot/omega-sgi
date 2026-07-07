@@ -42,4 +42,4 @@ supabase/seed.sql            datos de prueba (2 restaurantes)
 
 ## Estado del proyecto
 
-Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). Estamos terminando la **Fase 0 — Fundaciones**.
+Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa.** Esperando OK para arrancar la **Fase 1 — Esquema + RLS + tests de aislamiento**.
