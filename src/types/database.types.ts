@@ -418,7 +418,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      create_order: {
+        Args: {
+          p_customer_note?: string;
+          p_items: Json;
+          p_session_token: string;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;
