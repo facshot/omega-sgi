@@ -1,0 +1,56 @@
+import 'server-only';
+
+import { createClient } from '@/lib/supabase/server';
+
+export type StaffRole = 'kitchen' | 'owner';
+
+export type StaffSession = {
+  userId: string;
+  role: StaffRole;
+  restaurantId: string;
+  displayName: string;
+};
+
+export type StaffAccess =
+  { state: 'ok'; staff: StaffSession } | { state: 'unauthenticated' } | { state: 'forbidden' };
+
+/**
+ * Uses the cookie-based (RLS-respecting) client, not the service role: staff
+ * have their own Supabase JWT, so every KDS read/write goes through RLS
+ * exactly like a request from the Supabase dashboard would (see fase 2
+ * decisiones.md). Only kitchen/owner of THIS restaurant get 'ok' — a
+ * super_admin browsing `/{slug}/cocina` is deliberately out of scope (the
+ * brief scopes KDS auth to "rol kitchen u owner del tenant" specifically).
+ */
+export async function getStaffAccess(restaurantId: string): Promise<StaffAccess> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { state: 'unauthenticated' };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, restaurant_id, display_name')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (
+    !profile ||
+    profile.restaurant_id !== restaurantId ||
+    (profile.role !== 'kitchen' && profile.role !== 'owner')
+  ) {
+    return { state: 'forbidden' };
+  }
+
+  return {
+    state: 'ok',
+    staff: {
+      userId: user.id,
+      role: profile.role,
+      restaurantId: profile.restaurant_id,
+      displayName: profile.display_name,
+    },
+  };
+}
