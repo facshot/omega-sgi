@@ -10,7 +10,7 @@ SaaS multi-tenant de pedidos por QR para restaurantes. Ver [docs/brief-original.
 4. **Copiá las variables de entorno**: `cp .env.example .env.local` y completá `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` con los valores del paso anterior (o corré `npx supabase status` para volver a verlos).
 5. **Arrancá la app**: `npm run dev` y abrí [http://localhost:3000](http://localhost:3000).
 
-Supabase Studio (UI local para ver tablas/datos) queda en `http://127.0.0.1:54323`.
+Supabase Studio (UI local para ver tablas/datos) queda en `http://127.0.0.1:45323`.
 
 ## Scripts
 
@@ -32,10 +32,11 @@ src/app/                     rutas (App Router)
   [slug]/                    carta pública del restaurante + carrito
   [slug]/m/[qr_token]/       entrada por QR de mesa (route handler, setea cookie de sesión)
   [slug]/pedido/             estado del pedido, con polling en vivo
-  [slug]/cocina/             KDS
+  [slug]/login/              login de staff (kitchen/owner)
+  [slug]/cocina/             KDS, con Supabase Realtime
   [slug]/admin/              panel del dueño
   super/                     panel super admin
-src/lib/data/                DAL server-only (restaurant, menu, table-session, orders)
+src/lib/data/                DAL server-only (restaurant, menu, table-session, orders, staff, kds)
 src/lib/actions/             Server Actions
 src/lib/supabase/            clientes de Supabase (browser, server, service role)
 src/lib/validations/         schemas de Zod
@@ -50,16 +51,16 @@ supabase/tests/database/     tests pgTAP de esquema, RLS y aislamiento entre ten
 
 Con Supabase local corriendo (`npx supabase start` + `npx supabase db reset` para tener el seed fresco):
 
-1. Abrí Supabase Studio (`http://127.0.0.1:54323`) → Table Editor, y mirá que `restaurants`, `profiles`, `tables`, `menu_categories`, `menu_items` tienen datos de **La Esquina** y **Demo Bar**.
+1. Abrí Supabase Studio (`http://127.0.0.1:45323`) → Table Editor, y mirá que `restaurants`, `profiles`, `tables`, `menu_categories`, `menu_items` tienen datos de **La Esquina** y **Demo Bar**.
 2. Pedí un token de acceso del owner de La Esquina:
    ```bash
-   curl -s -X POST "http://127.0.0.1:54321/auth/v1/token?grant_type=password" \
+   curl -s -X POST "http://127.0.0.1:45321/auth/v1/token?grant_type=password" \
      -H "apikey: <ANON_KEY de npx supabase status>" -H "Content-Type: application/json" \
      -d '{"email":"owner@laesquina.test","password":"omegasgi123"}'
    ```
 3. Con el `access_token` de la respuesta, pedí las mesas (`tables`) — debería devolver únicamente las 8 mesas de La Esquina, nunca las de Demo Bar:
    ```bash
-   curl -s "http://127.0.0.1:54321/rest/v1/tables?select=id,restaurant_id" \
+   curl -s "http://127.0.0.1:45321/rest/v1/tables?select=id,restaurant_id" \
      -H "apikey: <ANON_KEY>" -H "Authorization: Bearer <access_token>"
    ```
 4. Repetí el mismo `GET /rest/v1/restaurants` pero sin `Authorization` (o con el anon key como bearer) — debe devolver `403`/`42501 permission denied`, nunca datos.
@@ -78,13 +79,20 @@ Con Supabase local corriendo y con seed fresco (`npx supabase db reset`) y la ap
 2. Abrí `http://localhost:3000/la-esquina` directo: es la carta de solo lectura (sin carrito), la que se comparte por Instagram.
 3. Abrí `http://localhost:3000/la-esquina/m/<qr_token>`: redirige a la carta con "Mesa 1" en el header y aparece la barra de carrito.
 4. Agregá un par de productos, abrí el carrito (tocando la barra inferior) y confirmá el pedido — redirige a `/la-esquina/pedido` mostrando "Tu pedido llegó a la cocina 🔥".
-5. Simulá que la cocina lo mueve de estado (todavía no hay UI de cocina, es Fase 3) y mirá que la pantalla del comensal se actualiza sola en unos segundos (polling cada 4s):
-   ```bash
-   docker exec supabase_db_proyecto_OmegaSGI psql -U postgres -d postgres -c \
-     "select set_config('app.current_actor','kitchen',true); update public.orders set status='preparing' where status='pending';"
-   ```
+5. Movelo de estado desde el KDS real (ver siguiente sección) y mirá que la pantalla del comensal se actualiza sola en unos segundos (polling cada 4s) sin recargar.
 6. Para ver el bloqueo de tenant suspendido: `update public.restaurants set status='suspended' where slug='demo-bar';` y visitá `/demo-bar` — debería mostrar la pantalla de "servicio pausado" en vez de la carta (¡acordate de volver a poner `status='trial'` después!).
+
+## Probar el KDS a mano
+
+Con Supabase local corriendo, seed fresco y la app arrancada:
+
+1. Abrí `http://localhost:3000/la-esquina/login` y entrá con `cocina@laesquina.test` / `omegasgi123` (o `owner@laesquina.test`, mismo acceso). Redirige a `/la-esquina/cocina`: fondo casi negro, header con contador de pendientes e indicador de conexión ("Conectado" en verde).
+2. En otra pestaña (o el celular), escaneá/pegá el link de una mesa (`/la-esquina/m/<qr_token>`, ver sección anterior) y confirmá un pedido — debería aparecer en el KDS **en menos de 2 segundos**, sin recargar la página, con flash y sonido (tocá "Activar sonido" primero: los navegadores bloquean audio sin gesto del usuario).
+3. Tocá el botón grande de la tarjeta para avanzar el estado: `Empezar a preparar` → `Marcar listo` → `Marcar entregado`. Cada paso se refleja también en `/la-esquina/pedido` del comensal (polling) y el pedido desaparece del KDS al llegar a `delivered`.
+4. `Cancelar pedido` (solo visible en `pending`/`preparing`) prueba la otra rama de la máquina de estados de fase 1.
+5. Para probar la recuperación tras un corte de red: cortá la conexión del dispositivo con el KDS abierto, confirmá un pedido nuevo desde otra pestaña, y reconectá — el KDS debe reconstruir el estado completo desde la DB (sin duplicar ni perder pedidos) apenas vuelve el `online` del browser, sin esperar el reintento de Realtime.
+6. `Salir` cierra la sesión y vuelve a `/la-esquina/login`.
 
 ## Estado del proyecto
 
-Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa.** Esperando OK para arrancar la **Fase 3 — KDS con Realtime**.
+Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa. Fase 3 — KDS con Realtime: completa.** Esperando OK para arrancar la **Fase 4 — Panel del dueño**.
