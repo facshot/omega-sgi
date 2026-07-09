@@ -87,3 +87,36 @@ export async function getOwnerAccess(restaurantId: string): Promise<StaffAccess>
     },
   };
 }
+
+export type SuperAdminSession = { userId: string; displayName: string };
+
+export type SuperAdminAccess =
+  | { state: 'ok'; admin: SuperAdminSession }
+  | { state: 'unauthenticated' }
+  | { state: 'forbidden' };
+
+/**
+ * A diferencia de getStaffAccess/getOwnerAccess, no recibe restaurantId: el
+ * super_admin no pertenece a ningún tenant (profiles.restaurant_id es null
+ * para su fila, ver seed).
+ */
+export async function getSuperAdminAccess(): Promise<SuperAdminAccess> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { state: 'unauthenticated' };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, display_name')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (!profile || profile.role !== 'super_admin') {
+    return { state: 'forbidden' };
+  }
+
+  return { state: 'ok', admin: { userId: user.id, displayName: profile.display_name } };
+}
