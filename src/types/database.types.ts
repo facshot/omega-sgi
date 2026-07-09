@@ -436,10 +436,25 @@ export type Database = {
         }
         Returns: string
       }
+      create_tenant: {
+        Args: {
+          p_accent_color: string
+          p_description: string
+          p_name: string
+          p_owner_display_name: string
+          p_owner_user_id: string
+          p_plan: string
+          p_slug: string
+          p_table_count: number
+          p_trial_days: number
+        }
+        Returns: Json
+      }
       get_owner_metrics: {
         Args: { p_restaurant_id: string; p_since: string }
         Returns: Json
       }
+      get_platform_metrics: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never
