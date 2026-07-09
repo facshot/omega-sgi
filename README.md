@@ -103,6 +103,17 @@ Con Supabase local corriendo, seed fresco y la app arrancada, entrá en `http://
 4. **Pedidos** (`/la-esquina/admin/pedidos`): el historial solo debe mostrar pedidos de La Esquina, con filtros por estado y fecha funcionando.
 5. **Métricas** (dashboard en `/la-esquina/admin`): `revenue`/`avgTicket` solo cuentan pedidos `delivered`; `orderCount` cuenta todo menos `cancelled`.
 
+## Probar el panel super admin a mano
+
+Con Supabase local corriendo, seed fresco y la app arrancada, entrá en `http://localhost:3000/super/login` con `admin@omegasgi.test` / `omegasgi123` (único usuario `super_admin` del seed).
+
+1. El dashboard (`/super`) muestra 4 métricas globales (tenants activos, tenants en trial, pedidos totales, MRR estimado) y la lista de restaurantes con su estado y plan.
+2. **Alta de restaurante** (`/super/nuevo`): completá datos del local, del dueño (nombre + email) y la cantidad de mesas iniciales, y confirmá. La pantalla de éxito muestra el email y una contraseña generada — **se muestra una sola vez**, copiala. Con esas credenciales podés entrar directo a `/{slug}/login` como owner del restaurante recién creado.
+3. Confirmá que las mesas iniciales ya existen en `/{slug}/admin/mesas` del restaurante nuevo, y que el menú arranca vacío (listo para cargar desde `/admin/menu`).
+4. Desde la lista, probá **Suspender** un tenant: visitá `/{slug}` de ese restaurante y confirmá que muestra la pantalla de "servicio pausado" (mismo bloqueo de fase 2). **Reactivar** lo vuelve a `active` (no a `trial`).
+5. Probá **Extender trial** con una cantidad de días: el estado pasa a `trial` con `trial_ends_at` corrido esos días desde hoy (o desde el vencimiento actual si todavía no venció).
+6. Con una cuenta `owner` (`owner@laesquina.test`) confirmá que no puede entrar a `/super` (redirige a `/super/login` con "sin acceso" si ya tiene sesión de owner activa, no de super_admin).
+
 ## Estado del proyecto
 
-Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa. Fase 3 — KDS con Realtime: completa. Fase 4 — Panel del dueño: completa.** Arrancando la **Fase 5 — Panel super admin**.
+Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa. Fase 3 — KDS con Realtime: completa. Fase 4 — Panel del dueño: completa. Fase 5 — Panel super admin: completa.** Esperando OK para arrancar la **Fase 6 — PWA + pulido de producción**.
