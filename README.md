@@ -93,6 +93,16 @@ Con Supabase local corriendo, seed fresco y la app arrancada:
 5. Para probar la recuperación tras un corte de red: cortá la conexión del dispositivo con el KDS abierto, confirmá un pedido nuevo desde otra pestaña, y reconectá — el KDS debe reconstruir el estado completo desde la DB (sin duplicar ni perder pedidos) apenas vuelve el `online` del browser, sin esperar el reintento de Realtime.
 6. `Salir` cierra la sesión y vuelve a `/la-esquina/login`.
 
+## Probar el panel del dueño a mano
+
+Con Supabase local corriendo, seed fresco y la app arrancada, entrá en `http://localhost:3000/la-esquina/login` con `owner@laesquina.test` / `omegasgi123` (a diferencia del KDS, `/admin` es owner-only: `cocina@laesquina.test` debe quedar afuera).
+
+1. **Menú** (`/la-esquina/admin/menu`): creá/editá/borrá categorías e ítems, tocá el toggle de disponibilidad. Confirmá en `/demo-bar/admin/menu` (con `owner@demobar.test`) que no ve nada de La Esquina.
+2. **Marca** (`/la-esquina/admin/marca`): subí logo y portada, cambiá el `accent_color` — la carta pública (`/la-esquina`) debe reflejarlo. Las imágenes se guardan como `.webp` en el bucket `restaurant-assets`.
+3. **Mesas** (`/la-esquina/admin/mesas`): creá una mesa, cerrá una sesión activa (el `qr_token` de la mesa no debe cambiar), intentá borrar una mesa con pedidos en su historial (debe fallar con un mensaje claro, no el error crudo de Postgres), y descargá el PDF de QRs.
+4. **Pedidos** (`/la-esquina/admin/pedidos`): el historial solo debe mostrar pedidos de La Esquina, con filtros por estado y fecha funcionando.
+5. **Métricas** (dashboard en `/la-esquina/admin`): `revenue`/`avgTicket` solo cuentan pedidos `delivered`; `orderCount` cuenta todo menos `cancelled`.
+
 ## Estado del proyecto
 
-Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa. Fase 3 — KDS con Realtime: completa.** Esperando OK para arrancar la **Fase 4 — Panel del dueño**.
+Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa. Fase 3 — KDS con Realtime: completa. Fase 4 — Panel del dueño: completa.** Arrancando la **Fase 5 — Panel super admin**.
