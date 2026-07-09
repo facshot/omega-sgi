@@ -54,3 +54,36 @@ export async function getStaffAccess(restaurantId: string): Promise<StaffAccess>
     },
   };
 }
+
+/**
+ * Same idea as getStaffAccess, but /{slug}/admin is owner-only (el brief lo
+ * especifica así, a diferencia de /{slug}/cocina que acepta kitchen u owner).
+ */
+export async function getOwnerAccess(restaurantId: string): Promise<StaffAccess> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { state: 'unauthenticated' };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, restaurant_id, display_name')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (!profile || profile.restaurant_id !== restaurantId || profile.role !== 'owner') {
+    return { state: 'forbidden' };
+  }
+
+  return {
+    state: 'ok',
+    staff: {
+      userId: user.id,
+      role: profile.role,
+      restaurantId: profile.restaurant_id,
+      displayName: profile.display_name,
+    },
+  };
+}

@@ -436,6 +436,10 @@ export type Database = {
         }
         Returns: string
       }
+      get_owner_metrics: {
+        Args: { p_restaurant_id: string; p_since: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
