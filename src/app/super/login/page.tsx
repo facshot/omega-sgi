@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
+
 import { SuperAdminLoginForm } from './_components/login-form';
+
+export const metadata: Metadata = {
+  title: 'Super admin · OmegaSGI',
+  robots: { index: false, follow: false },
+};
 
 export default function SuperAdminLoginPage() {
   return (

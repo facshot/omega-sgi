@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
+
 import { LoginForm } from './_components/login-form';
+
+export const metadata: Metadata = {
+  title: 'Acceso de staff',
+  robots: { index: false, follow: false },
+};
 
 export default async function StaffLoginPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

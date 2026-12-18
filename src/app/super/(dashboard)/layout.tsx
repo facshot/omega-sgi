@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { getSuperAdminAccess } from '@/lib/data/staff';
 import { superAdminLogoutAction } from '@/lib/actions/super-auth';
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * Gate de /super/*, mismo patrón que admin/layout.tsx de fase 4 pero sin

@@ -1,6 +1,6 @@
 # OmegaSGI
 
-SaaS multi-tenant de pedidos por QR para restaurantes. Ver [docs/brief-original.md](docs/brief-original.md) para el brief completo y [docs/decisiones.md](docs/decisiones.md) para decisiones técnicas tomadas sobre la marcha.
+SaaS multi-tenant de pedidos por QR para restaurantes. Ver [docs/brief-original.md](docs/brief-original.md) para el brief completo, [docs/decisiones.md](docs/decisiones.md) para decisiones técnicas tomadas sobre la marcha, [docs/deploy.md](docs/deploy.md) para el checklist de deploy a Railway/Supabase cloud, y [docs/runbook-alta-cliente.md](docs/runbook-alta-cliente.md) para el runbook de alta de un restaurante nuevo.
 
 ## Setup (5 pasos)
 
@@ -114,6 +114,16 @@ Con Supabase local corriendo, seed fresco y la app arrancada, entrá en `http://
 5. Probá **Extender trial** con una cantidad de días: el estado pasa a `trial` con `trial_ends_at` corrido esos días desde hoy (o desde el vencimiento actual si todavía no venció).
 6. Con una cuenta `owner` (`owner@laesquina.test`) confirmá que no puede entrar a `/super` (redirige a `/super/login` con "sin acceso" si ya tiene sesión de owner activa, no de super_admin).
 
+## Probar PWA, manifest y estados de error a mano
+
+El Service Worker (`public/sw.js`) solo se registra en producción (`npm run build && npm run start`), nunca en `npm run dev` — no lo vas a ver activo si estás en modo desarrollo.
+
+1. Con la app corriendo en producción (`npm run build && npm run start`), abrí `http://localhost:3000/la-esquina` y en DevTools → **Application → Manifest**: debe verse el manifest genérico de OmegaSGI (`/manifest.webmanifest`).
+2. Logueate como `owner@laesquina.test` o `cocina@laesquina.test` en `/la-esquina/login` y entrá a `/la-esquina/cocina`: en **Application → Manifest** ahora debe verse un manifest propio ("La Esquina — Cocina", `start_url: /la-esquina/cocina`) — es el que hace que "Agregar a pantalla de inicio" desde el celular de cocina abra directo esa cocina.
+3. **Application → Service Workers**: debe figurar `sw.js` activado y corriendo (solo en esta build de producción).
+4. Visitá un slug inexistente (`/no-existe`): 404 con marca de OmegaSGI, no la página default de Next.
+5. Mirá el `<head>` de `/la-esquina` (Ctrl+U / view-source) y confirmá los tags `og:title`, `og:description`, `og:image` — deberían apuntar a la portada del local si la subió desde `/admin/marca`, o a `/og-default.png` si no.
+
 ## Estado del proyecto
 
-Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa. Fase 3 — KDS con Realtime: completa. Fase 4 — Panel del dueño: completa. Fase 5 — Panel super admin: completa.** Esperando OK para arrancar la **Fase 6 — PWA + pulido de producción**.
+Construcción por fases con checkpoint obligatorio entre cada una (ver [docs/decisiones.md](docs/decisiones.md)). **Fase 0 — Fundaciones: completa. Fase 1 — Esquema + RLS + tests de aislamiento: completa. Fase 2 — Carta del cliente + flujo de pedido: completa. Fase 3 — KDS con Realtime: completa. Fase 4 — Panel del dueño: completa. Fase 5 — Panel super admin: completa. Fase 6 — PWA + pulido de producción: completa** (manifest + service worker, estados de carga/error en toda la app, SEO/OG de la carta, Lighthouse móvil 94/100, `docs/deploy.md` y `docs/runbook-alta-cliente.md`). Esperando OK para dar el proyecto por cerrado — no hay Fase 7 planeada en el brief original.

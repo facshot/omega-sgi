@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 
 import { formatPrice } from '@/lib/format';
 
@@ -29,10 +30,11 @@ export function ProductCard({
   return (
     <li className="flex gap-3 rounded-2xl border border-neutral-200 p-3">
       {item.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- product photos come from Storage in Fase 4, not next/image-optimized yet.
-        <img
+        <Image
           src={item.imageUrl}
           alt={item.name}
+          width={80}
+          height={80}
           className="h-20 w-20 shrink-0 rounded-xl object-cover"
         />
       ) : (

@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { getRestaurantBySlug } from '@/lib/data/restaurant';
 import { getOwnerAccess } from '@/lib/data/staff';
 import { staffLogoutAction } from '@/lib/actions/staff-auth';
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 const NAV_ITEMS = [
   { href: '', label: 'Panel' },

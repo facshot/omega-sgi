@@ -16,7 +16,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const restaurant = await getRestaurantBySlug(slug);
-  return { title: restaurant ? `${restaurant.name} — Carta` : 'OmegaSGI' };
+  if (!restaurant) return { title: 'OmegaSGI' };
+
+  const title = `${restaurant.name} — Carta`;
+  const description = restaurant.description ?? `Pedí online en ${restaurant.name} escaneando el QR de tu mesa.`;
+  const image = restaurant.coverUrl ?? '/og-default.png';
+
+  return {
+    title,
+    description,
+    openGraph: { title, description, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+  };
 }
 
 export default async function MenuPage({ params }: { params: Promise<{ slug: string }> }) {
